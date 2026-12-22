@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<title>RuangSaldo — Keuangan Pribadi</title>
+<style>
+:root{--green:#176b57;--green2:#21836c;--bg:#f1f6f4;--ink:#202b27;--muted:#78837f;--red:#c45e62;--line:#e7eeeb;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#155d4c,#21836c);color:white;padding:24px max(20px,calc((100% - 1120px)/2)) 72px}
+.brand{font-size:25px;font-weight:800;letter-spacing:-.7px}.tagline{opacity:.85;margin-top:5px;font-size:14px}
+main{max-width:1120px;margin:-48px auto 40px;padding:0 18px}
+.card{background:#fff;border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 5px 22px #143c2b0a}
+.balance{font-size:clamp(32px,6vw,48px);font-weight:850;letter-spacing:-1.8px;margin:8px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stat{background:#f4f8f6;border:1px solid #edf2ef;border-radius:15px;padding:14px}.stat small{display:block;color:var(--muted);margin-bottom:7px}.stat strong{font-size:18px;color:var(--green)}
+h2{font-size:20px;margin:0 0 18px}h3{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;color:#68736e;font-size:13px;margin:0 0 7px}input,select,textarea{width:100%;border:1px solid #dfe7e3;border-radius:12px;padding:13px 14px;font:inherit;color:var(--ink);background:white;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--green2);box-shadow:0 0 0 3px #21836c18}textarea{resize:vertical;min-height:45px}
+.field{margin-bottom:13px}.wide{grid-column:1/-1}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--green);color:#fff;font-weight:700;font:inherit;cursor:pointer}button:hover{filter:brightness(1.06)}button.secondary{background:#edf5f1;color:var(--green)}button.danger{background:#fff0f0;color:#b34f55}button.small{font-size:12px;padding:7px 10px;border-radius:20px}
+.note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:10px}
+.report-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.report-total{font-size:32px;font-weight:850;margin:12px 0 3px}.category-row,.tx{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.category-row:last-child,.tx:last-child{border-bottom:0}
+.tx-title{font-weight:750}.sub{font-size:12px;color:var(--muted);margin-top:4px}.amount{font-weight:800;white-space:nowrap}.positive{color:var(--green)}.negative{color:var(--red)}
+.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:7px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{background:#fff;color:#53605a}.tab.active{background:var(--green);color:white}
+.empty{padding:22px;text-align:center;color:var(--muted);background:#f7faf8;border-radius:14px}
+.progress{height:9px;background:#e8efec;border-radius:20px;overflow:hidden;margin:9px 0}.progress span{display:block;height:100%;background:var(--green2)}
+.hidden{display:none!important}.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:11px;background:#edf5f1;color:var(--green)}
+footer{text-align:center;color:#89938e;font-size:12px;padding:12px}
+@media(max-width:650px){header{padding:20px 18px 70px}.grid{grid-template-columns:1fr}.stats{gap:8px}.card{padding:18px;border-radius:19px}.stat strong{font-size:15px}.tx{align-items:flex-start}.report-total{font-size:28px}}
+
+.proof-link{display:inline-flex;align-items:center;gap:5px;margin-top:6px}
+.proof-modal{position:fixed;inset:0;background:#10251fbb;display:none;align-items:center;justify-content:center;padding:18px;z-index:9999}
+.proof-modal.open{display:flex}
+.proof-panel{background:#fff;border-radius:18px;padding:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto}
+.proof-panel img{display:block;max-width:100%;max-height:68vh;object-fit:contain;margin:12px auto;border-radius:10px}
+.proof-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+
+</style>
+</head>
+<body>
+<header><div class="brand">◇ RuangSaldo</div><div class="tagline">Catatan keuangan pribadi · Sederhana · Praktis</div></header>
+<main>
+<section class="card">
+  <div style="color:var(--muted);font-size:14px">Total saldo saat ini</div>
+  <div class="balance" id="balance">Rp 0</div>
+  <div class="stats">
+    <div class="stat"><small>↗ Total pemasukan</small><strong id="income">Rp 0</strong></div>
+    <div class="stat"><small>↘ Total pengeluaran</small><strong id="expense" style="color:var(--red)">Rp 0</strong></div>
+    <div class="stat"><small>◎ Tabungan bersih</small><strong id="saving">Rp 0</strong></div>
+    <div class="stat"><small>⇄ Utang / Piutang</small><strong id="debtSummary">Rp 0 / Rp 0</strong></div>
+  </div>
+</section>
+
+<section class="card" id="formCard">
+<h2>＋ Tambah transaksi</h2>
+<form id="transactionForm">
+<div class="grid">
+  <div class="field"><label for="date">Tanggal</label><input id="date" type="date" required></div>
+  <div class="field"><label for="type">Jenis transaksi</label><select id="type"><option>Pemasukan</option><option>Pengeluaran</option><option>Setoran tabungan</option><option>Penarikan tabungan</option><option>Utang</option><option>Piutang</option><option>Bayar utang</option><option>Terima piutang</option></select></div>
+  <div class="field"><label for="category">Kategori</label><select id="category"><option>Makanan</option><option>Gaji</option><option>Belanja</option><option>Transportasi</option><option>Pendidikan</option><option>Kesehatan</option><option>Tagihan</option><option>Tabungan</option><option>Utang-Piutang</option><option>Hiburan</option><option>Lainnya</option></select></div>
+  <div class="field"><label for="amount">Jumlah (Rp)</label><input id="amount" type="number" min="1" step="1" placeholder="Contoh: 50000" required></div>
+  <div class="field wide"><label for="title">Keterangan</label><input id="title" placeholder="Contoh: Belanja kebutuhan / pinjam ke Andi" required></div>
+  <div class="field hidden" id="personField"><label for="person">Nama pihak terkait</label><input id="person" placeholder="Nama orang"></div>
+  <div class="field hidden" id="dueField"><label for="due">Tanggal jatuh tempo</label><input id="due" type="date"></div>
+  <div class="field wide"><label for="note">Catatan tambahan</label><textarea id="note" placeholder="Catatan (opsional)"></textarea></div>
+  <div class="field wide"><label for="proof">Foto bukti (opsional)</label><input id="proof" type="file" accept="image/*"></div>
+  <div class="wide"><button type="submit" style="width:100%">Simpan transaksi</button></div>
+</div>
+<div class="note">Transaksi dan foto bukti tersimpan lokal di perangkat ini. Bukti dapat dilihat langsung tanpa internet. Rekap dapat diunduh sebagai CSV untuk Microsoft Excel.</div>
+</form>
+</section>
+
+<section class="card">
+<h2>◎ Target tabungan</h2>
+<form id="goalForm" class="grid">
+  <div class="field"><label for="goalName">Nama target</label><input id="goalName" placeholder="Contoh: Dana pendidikan" required></div>
+  <div class="field"><label for="goalTarget">Target (Rp)</label><input id="goalTarget" type="number" min="1" required placeholder="5000000"></div>
+  <div class="field"><label for="goalSaved">Tabungan awal (Rp)</label><input id="goalSaved" type="number" min="0" value="0"></div>
+  <div class="field" style="display:flex;align-items:end"><button type="submit" style="width:100%">Tambah target</button></div>
+</form>
+<div id="goals"></div>
+</section>
+
+<section class="card">
+<div class="report-head"><h2>▤ Rekap bulanan</h2><div style="display:flex;gap:8px"><select id="month" aria-label="Bulan"></select><input id="year" type="number" inputmode="numeric" step="1" aria-label="Tahun" placeholder="Masukkan tahun" style="max-width:125px"></div></div>
+<div class="report-total" id="monthExpense">Rp 0</div><div class="sub" id="monthCount">0 transaksi pengeluaran</div>
+<div id="categoryReport" style="margin:12px 0"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="exportBtn" class="secondary">Unduh rekap Excel (CSV)</button>
+<button id="backupBtn" type="button">↓ Backup semua data</button>
+</div>
+<div class="note">Backup menyimpan transaksi, target tabungan, dan foto bukti ke satu file JSON. Simpan file tersebut di tempat aman.</div>
+</section>
+
+<section class="card">
+<div class="tabs">
+<button class="tab active" data-view="history">Riwayat transaksi</button>
+<button class="tab" data-view="all">Semua ringkasan</button>
+<button class="tab" data-view="debts">Utang & piutang</button>
+</div>
+<div class="report-head"><h2 id="listTitle">Riwayat transaksi</h2><select id="filter" style="max-width:170px"><option value="Semua">Semua jenis</option><option>Pemasukan</option><option>Pengeluaran</option><option>Setoran tabungan</option><option>Penarikan tabungan</option><option>Utang</option><option>Piutang</option><option>Bayar utang</option><option>Terima piutang</option></select></div>
+<div id="transactions"></div>
+</section>
+
+<div class="proof-modal" id="proofModal" role="dialog" aria-modal="true" aria-label="Bukti transaksi">
+  <div class="proof-panel">
+    <div class="proof-panel-head"><h3 id="proofTitle">Bukti transaksi</h3><button type="button" class="secondary" id="closeProof">Tutup</button></div>
+    <img id="proofImage" alt="Foto bukti transaksi">
+    <div class="sub" id="proofInfo"></div>
+  </div>
+</div>
+
+<footer>RuangSaldo · Data transaksi dan foto bukti tersimpan lokal di browser perangkat Anda.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='ruangsaldo_html_v2';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"goals":[]}');
+let view='history', editingId=null, pendingProof=null;
+const DB_NAME='RuangSaldoBuktiDB', STORE='proofs';
+function openProofDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE)};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function saveProof(id,file){
+ const db=await openProofDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(file,id);
+  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};
+ });
+}
+async function getProof(id){
+ const db=await openProofDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).get(id);
+  req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)};
+ });
+}
+async function deleteProof(id){
+ const db=await openProofDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);
+  tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};
+ });
+}
+const fmt=n=>'Rp '+Math.round(n||0).toLocaleString('id-ID');
+const dateNow=()=>new Date().toISOString().slice(0,10);
+$('date').value=dateNow();
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function sums(type){return data.transactions.filter(t=>t.type===type).reduce((a,t)=>a+Number(t.amount),0)}
+function render(){
+ const income=sums('Pemasukan'), expense=sums('Pengeluaran');
+ const deposits=sums('Setoran tabungan'), withdraw=sums('Penarikan tabungan');
+ const debt=data.transactions.filter(t=>t.type==='Utang'&&!t.settled).reduce((a,t)=>a+t.amount,0);
+ const receivable=data.transactions.filter(t=>t.type==='Piutang'&&!t.settled).reduce((a,t)=>a+t.amount,0);
+ $('balance').textContent=fmt(income-expense-deposits+withdraw);
+ $('income').textContent=fmt(income);$('expense').textContent=fmt(expense);
+ $('saving').textContent=fmt(deposits-withdraw);$('debtSummary').textContent=fmt(debt)+' / '+fmt(receivable);
+ renderGoals();renderReport();renderTransactions();
+}
+function renderGoals(){
+ $('goals').innerHTML=data.goals.length?'':'<div class="empty">Belum ada target tabungan.</div>';
+ data.goals.forEach(g=>{
+  const pct=Math.min(100,g.target?g.saved/g.target*100:0);
+  const el=document.createElement('div');el.className='category-row';el.style.display='block';
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(g.name)}</b><b>${fmt(g.saved)} / ${fmt(g.target)}</b></div><div class="progress"><span style="width:${pct}%"></span></div><div class="sub">${pct.toFixed(0)}% tercapai <button class="small secondary" data-addgoal="${g.id}">Tambah setoran</button> <button class="small danger" data-delgoal="${g.id}">Hapus</button></div>`;
+  $('goals').append(el);
+ });
+}
+function renderReport(){
+ const m=$('month').value,y=$('year').value;
+ const tx=data.transactions.filter(t=>t.date.startsWith(`${y}-${m}-`));
+ const ex=tx.filter(t=>t.type==='Pengeluaran');
+ $('monthExpense').textContent=fmt(ex.reduce((a,t)=>a+t.amount,0));
+ $('monthCount').textContent=ex.length+' transaksi pengeluaran';
+ const groups={};ex.forEach(t=>groups[t.category]=(groups[t.category]||0)+t.amount);
+ $('categoryReport').innerHTML=Object.keys(groups).length?Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="category-row"><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join(''):'<div class="empty">Belum ada pengeluaran pada bulan ini.</div>';
+}
+function renderTransactions(){
+ let list=[...data.transactions].sort((a,b)=>b.date.localeCompare(a.date));
+ if(view==='debts')list=list.filter(t=>['Utang','Piutang','Bayar utang','Terima piutang'].includes(t.type));
+ if(view==='history'&&$('filter').value!=='Semua')list=list.filter(t=>t.type===$('filter').value);
+ if(view==='all')$('listTitle').textContent='Semua ringkasan';else if(view==='debts')$('listTitle').textContent='Utang dan piutang';else $('listTitle').textContent='Riwayat transaksi';
+ $('filter').classList.toggle('hidden',view!=='history');
+ $('transactions').innerHTML=list.length?'':'<div class="empty">Belum ada transaksi tercatat.</div>';
+ list.forEach(t=>{
+  const sign=['Pengeluaran','Utang'].includes(t.type)?'−':'+';
+  const cls=['Pengeluaran','Utang'].includes(t.type)?'negative':'positive';
+  const el=document.createElement('div');el.className='tx';
+  el.innerHTML=`<div style="min-width:0"><div class="tx-title">${esc(t.title)}</div><div class="sub">${esc(t.category)} · ${formatDate(t.date)} ${t.person?'· '+esc(t.person):''} ${t.due?'· Jatuh tempo '+formatDate(t.due):''}</div><div class="sub">${esc(t.note||'')}${t.settled?' · Lunas':''}</div><div class="actions" style="justify-content:flex-start">${t.hasProof?`<button class="small secondary" data-proof="${t.id}">Lihat bukti</button>`:''}${['Utang','Piutang'].includes(t.type)?`<button class="small secondary" data-settle="${t.id}">${t.settled?'Tandai belum lunas':'Tandai lunas'}</button>`:''}<button class="small secondary" data-edit="${t.id}">Edit</button><button class="small danger" data-delete="${t.id}">Hapus</button></div></div><div class="amount ${cls}">${sign}${fmt(t.amount)}</div>`;
+  $('transactions').append(el);
+ });
+}
+function formatDate(s){if(!s)return '';let [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleDebtFields(){let on=['Utang','Piutang'].includes($('type').value);$('personField').classList.toggle('hidden',!on);$('dueField').classList.toggle('hidden',!on)}
+$('type').addEventListener('change',toggleDebtFields);
+$('transactionForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const id=editingId||crypto.randomUUID();
+ const file=$('proof').files[0];
+ const t={id,date:$('date').value,type:$('type').value,category:$('category').value,amount:Number($('amount').value),title:$('title').value.trim(),person:$('person').value.trim(),due:$('due').value,note:$('note').value.trim(),settled:false,hasProof:!!file||!!data.transactions.find(x=>x.id===id)?.hasProof};
+ if(!t.amount||t.amount<1)return alert('Masukkan jumlah yang valid.');
+ try{
+  if(file) await saveProof(id,file);
+  if(editingId){let old=data.transactions.find(x=>x.id===editingId);t.settled=old?.settled||false;data.transactions=data.transactions.map(x=>x.id===id?t:x)}else data.transactions.push(t);
+  editingId=null;$('transactionForm').reset();$('date').value=dateNow();$('type').value='Pemasukan';toggleDebtFields();$('formCard').querySelector('h2').textContent='＋ Tambah transaksi';$('transactionForm').querySelector('button[type=submit]').textContent='Simpan transaksi';save();
+ }catch(err){alert('Bukti gagal disimpan di perangkat. Coba foto dengan ukuran lebih kecil.');}
+});
+$('goalForm').addEventListener('submit',e=>{e.preventDefault();data.goals.push({id:crypto.randomUUID(),name:$('goalName').value.trim(),target:Number($('goalTarget').value),saved:Number($('goalSaved').value)||0});$('goalForm').reset();$('goalSaved').value=0;save()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.view){view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));renderTransactions()}
+ if(b.dataset.delete){if(confirm('Hapus transaksi ini?')){data.transactions=data.transactions.filter(t=>t.id!==b.dataset.delete);deleteProof(b.dataset.delete).catch(()=>{});save()}}
+ if(b.dataset.settle){let t=data.transactions.find(x=>x.id===b.dataset.settle);t.settled=!t.settled;save()}
+ if(b.dataset.edit){let t=data.transactions.find(x=>x.id===b.dataset.edit);editingId=t.id;$('date').value=t.date;$('type').value=t.type;$('category').value=t.category;$('amount').value=t.amount;$('title').value=t.title;$('person').value=t.person||'';$('due').value=t.due||'';$('note').value=t.note||'';toggleDebtFields();$('formCard').querySelector('h2').textContent='Edit transaksi';$('transactionForm').querySelector('button[type=submit]').textContent='Simpan perubahan';$('formCard').scrollIntoView({behavior:'smooth'})}
+ if(b.dataset.delgoal){if(confirm('Hapus target tabungan?')){data.goals=data.goals.filter(g=>g.id!==b.dataset.delgoal);save()}}
+ if(b.dataset.addgoal){let g=data.goals.find(x=>x.id===b.dataset.addgoal);let n=Number(prompt('Jumlah setoran tabungan (Rp):','0'));if(n>0){g.saved+=n;save()}}
+});
+
+$('closeProof').addEventListener('click',()=>{$('proofModal').classList.remove('open');$('proofImage').removeAttribute('src')});
+$('proofModal').addEventListener('click',e=>{if(e.target===$('proofModal'))$('closeProof').click()});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-proof]');if(!b)return;
+ try{
+  const blob=await getProof(b.dataset.proof);
+  if(!blob){alert('File bukti tidak ditemukan di penyimpanan perangkat.');return;}
+  const old=$('proofImage').dataset.url;if(old)URL.revokeObjectURL(old);
+  const url=URL.createObjectURL(blob);$('proofImage').src=url;$('proofImage').dataset.url=url;
+  const rec=data.transactions.find(t=>t.id===b.dataset.proof);
+  $('proofTitle').textContent=rec?.title||'Bukti transaksi';
+  $('proofInfo').textContent=rec?`${rec.type} · ${formatDate(rec.date)} · ${fmt(rec.amount)}`:'';
+  $('proofModal').classList.add('open');
+ }catch(err){alert('Tidak dapat membuka bukti transaksi.');}
+});
+
+$('filter').addEventListener('change',renderTransactions);$('month').addEventListener('change',renderReport);$('year').addEventListener('change',renderReport);
+const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+months.forEach((m,i)=>$('month').add(new Option(m,String(i+1).padStart(2,'0'))));
+let yr=new Date().getFullYear();$('year').value=yr;
+$('month').value=String(new Date().getMonth()+1).padStart(2,'0');$('year').value=yr;
+$('backupBtn').addEventListener('click',async()=>{
+ const btn=$('backupBtn');
+ btn.disabled=true;btn.textContent='Menyiapkan backup...';
+ try{
+  const proofs={};
+  for(const t of data.transactions){
+   if(!t.hasProof)continue;
+   const blob=await getProof(t.id);
+   if(!blob)continue;
+   const bytes=new Uint8Array(await blob.arrayBuffer());
+   let binary='';
+   const chunk=0x8000;
+   for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+   proofs[t.id]={type:blob.type||'image/jpeg',data:btoa(binary)};
+  }
+  const backup={app:'RuangSaldo',formatVersion:1,createdAt:new Date().toISOString(),data,proofs};
+  const blob=new Blob([JSON.stringify(backup)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='RuangSaldo-backup-'+dateNow()+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  alert('Backup berhasil dibuat. Simpan file JSON di tempat yang aman.');
+ }catch(err){
+  console.error(err);alert('Backup gagal dibuat. Pastikan penyimpanan perangkat tersedia lalu coba lagi.');
+ }finally{
+  btn.disabled=false;btn.textContent='↓ Backup semua data';
+ }
+});
+$('exportBtn').addEventListener('click',()=>{
+ const rows=[['Tanggal','Jenis transaksi','Kategori','Keterangan','Nama pihak','Jatuh tempo','Jumlah (Rp)','Status','Catatan'],...data.transactions.map(t=>[t.date,t.type,t.category,t.title,t.person||'',t.due||'',t.amount,t.settled?'Lunas':'Belum lunas',t.note||''])];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RuangSaldo-rekap.csv';a.click();URL.revokeObjectURL(url);
+});
+render();toggleDebtFields();
+
+// Daftarkan service worker agar RuangSaldo memenuhi syarat PWA dan dapat offline.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(reg => console.log('RuangSaldo siap dipasang:', reg.scope))
+      .catch(err => console.error('Pendaftaran service worker gagal:', err));
+  });
+}
+</script>
+</body></html>

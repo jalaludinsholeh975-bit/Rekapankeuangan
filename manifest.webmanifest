@@ -1,0 +1,10 @@
+{
+  "id":"./","name":"RuangSaldo — Keuangan Pribadi","short_name":"RuangSaldo",
+  "description":"Catatan keuangan pribadi sederhana dan praktis.","lang":"id",
+  "start_url":"./","scope":"./","display":"standalone","orientation":"portrait",
+  "background_color":"#f1f6f4","theme_color":"#176b57",
+  "icons":[
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
